@@ -24,10 +24,10 @@ import { addPageTokens } from './pageTokens.ts';
 // The props every element gives its module: its attributes, the `tools` and `approval` properties and its footer.
 export type SharedProps = AiModuleProps;
 
-// The properties a page may set before this script defines the element, which the element then takes over.
-const PROPERTIES = ['tools', 'approval'] as const;
-
 export abstract class ModuleElement extends HTMLElement {
+  // The properties a page may set before this script defines the element, which the element then takes over.
+  static properties: readonly string[] = ['tools', 'approval'];
+
   #root: Root | null = null;
   #tools: ToolSource | undefined;
   #approval: ApprovalSetting | undefined;
@@ -67,10 +67,10 @@ export abstract class ModuleElement extends HTMLElement {
 
   connectedCallback(): void {
     // A page that set a property before this script defined the element left it on the element itself.
-    for (const name of PROPERTIES) {
+    for (const name of (this.constructor as typeof ModuleElement).properties) {
       if (Object.hasOwn(this, name)) {
-        const value: unknown = this[name];
-        delete (this as Partial<Record<typeof name, unknown>>)[name];
+        const value: unknown = Reflect.get(this, name);
+        Reflect.deleteProperty(this, name);
         Object.assign(this, { [name]: value });
       }
     }

@@ -234,3 +234,25 @@ test('on a screen 820 pixels wide, the panel beside the page holds no watcher', 
   await expect(page.locator('.aic-panel')).toBeVisible();
   expect(await heldWatchers(page)).toBe(0);
 });
+
+test('a popup the page opened before the elements script defined it still closes', async ({ page }) => {
+  await page.route('**/elements.html', async (route) => {
+    const html = await (await route.fetch()).text();
+    const early = '<script>document.querySelector(\'aiconnect-chat[variant="popup"]\').open = true;</script>';
+    await route.fulfill({ contentType: 'text/html', body: html.replace('</body>', `${early}</body>`) });
+  });
+  await page.goto('/elements.html');
+  const chat = page.locator('aiconnect-chat[variant="popup"]');
+  const popup = chat.locator('.aic-popup');
+  await expect(popup).toBeVisible();
+  await expect(chat).toHaveAttribute('open', '');
+
+  await popup.getByRole('textbox', { name: 'Ask a question' }).press('Escape');
+  await expect(popup).toBeHidden();
+  await expect(chat).not.toHaveAttribute('open');
+
+  await chat.evaluate((element: HTMLElement & { show(): void }) => element.show());
+  await expect(popup).toBeVisible();
+  await chat.evaluate((element: HTMLElement & { hide(): void }) => element.hide());
+  await expect(popup).toBeHidden();
+});

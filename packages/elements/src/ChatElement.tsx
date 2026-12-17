@@ -20,6 +20,7 @@ const OVERLAYS: Record<string, ComponentType<AiChatPanelProps>> = {
 
 export class ChatElement extends ModuleElement {
   static observedAttributes = [...SHARED_ATTRIBUTES, 'variant', 'open', 'hide-launcher', 'launcher-label'];
+  static properties = [...ModuleElement.properties, 'open'];
 
   get open(): boolean {
     return this.hasAttribute('open');
